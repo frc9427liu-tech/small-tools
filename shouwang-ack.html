@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>守護不打擾|已處理確認</title>
+<style>
+body{margin:0;font-family:-apple-system,"PingFang TC","Microsoft JhengHei",sans-serif;background:#f0f4f8;display:flex;min-height:100vh;align-items:center;justify-content:center}
+.c{background:#fff;border-radius:22px;padding:36px 28px;width:min(86vw,380px);text-align:center;box-shadow:0 8px 30px #0001}
+.i{width:84px;height:84px;border-radius:50%;margin:0 auto 18px;display:flex;align-items:center;justify-content:center;font-size:44px;background:#e2e8f0;color:#fff;transition:.3s}
+.ok .i{background:#38a169}.err .i{background:#e53e3e}
+h1{font-size:22px;margin:0 0 10px;color:#1a202c}p{color:#4a5568;line-height:1.6;margin:6px 0}
+small{display:block;margin-top:20px;color:#a0aec0}
+</style></head><body><div class="c" id="c"><div class="i" id="i">…</div><h1 id="h">正在通知系統…</h1><p id="p">請稍候</p>
+<small>守護不打擾|本確認不含任何影像或個人資料</small></div>
+<script>
+const t=new URLSearchParams(location.search).get('t');
+const c=document.getElementById('c'),i=document.getElementById('i'),h=document.getElementById('h'),p=document.getElementById('p');
+function done(ok,msg){c.className=ok?'ok':'err';i.textContent=ok?'✓':'!';h.textContent=ok?'已通知系統,謝謝您':'通知失敗';p.textContent=msg}
+if(!t||!/^[a-z0-9-]{8,64}$/.test(t)){done(false,'連結不完整,請直接打電話確認長輩狀況。')}
+else fetch('https://ntfy.sh/'+t,{method:'POST',body:'ack'}).then(r=>{if(!r.ok)throw 0;done(true,'系統已記錄「家屬已處理」,不會再通知第二位聯絡人。')}).catch(()=>done(false,'網路異常,請直接打電話確認長輩狀況。'))
+</script></body></html>
