@@ -13,7 +13,7 @@ small{display:block;margin-top:20px;color:#a0aec0}
 <script>
 const t=new URLSearchParams(location.search).get('t');
 const c=document.getElementById('c'),i=document.getElementById('i'),h=document.getElementById('h'),p=document.getElementById('p');
-function done(ok,msg){c.className=ok?'ok':'err';i.textContent=ok?'✓':'!';h.textContent=ok?'已通知系統,謝謝您':'通知失敗';p.textContent=msg}
+function done(ok,msg){c.classList.add(ok?'ok':'err');i.textContent=ok?'✓':'!';h.textContent=ok?'已通知系統,謝謝您':'通知失敗';p.textContent=msg}
 if(!t||!/^[a-z0-9-]{8,64}$/.test(t)){done(false,'連結不完整,請直接打電話確認長輩狀況。')}
 else fetch('https://ntfy.sh/'+t,{method:'POST',body:'ack'}).then(r=>{if(!r.ok)throw 0;done(true,'系統已記錄「家屬已處理」,不會再通知第二位聯絡人。')}).catch(()=>done(false,'網路異常,請直接打電話確認長輩狀況。'))
 </script></body></html>
