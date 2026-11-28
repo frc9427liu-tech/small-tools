@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>守護不打擾</title>
+<style>
+body{margin:0;font-family:-apple-system,"PingFang TC","Microsoft JhengHei",sans-serif;background:#fdf6ec;color:#2d3748}
+header{background:#f6923a;color:#fff;padding:18px 20px}header h1{margin:0;font-size:20px}header p{margin:4px 0 0;font-size:13px;opacity:.9}
+nav{display:flex;overflow-x:auto;background:#fff;border-bottom:1px solid #eee}nav a{flex:none;padding:12px 14px;color:#718096;text-decoration:none;font-size:14px}nav a.on{color:#dd6b20;border-bottom:3px solid #dd6b20;font-weight:bold}
+section{display:none;padding:18px 20px}section.on{display:block}
+.card{background:#fff;border-radius:16px;padding:16px;margin-bottom:12px;box-shadow:0 2px 10px #0000000d}
+.big{font-size:28px;font-weight:bold;color:#2f855a}.warn{color:#c53030}.muted{color:#a0aec0;font-size:13px}
+.ev{border-left:4px solid #f6ad55;padding:6px 10px;margin:8px 0;background:#fffaf0;border-radius:6px;font-size:14px}
+.ev.ack{border-color:#48bb78;background:#f0fff4}
+a.call{display:block;background:#fff;border-radius:14px;padding:14px;margin:10px 0;text-decoration:none;color:#2d3748;box-shadow:0 2px 10px #0000000d}a.call b{font-size:18px;color:#c53030}
+li{line-height:1.8}
+</style></head><body>
+<header><h1>守護不打擾|跌倒偵測</h1><p>只傳文字,不傳影像</p></header>
+<nav><a href="#status">系統狀態</a><a href="#summary">今日摘要</a><a href="#contact">緊急聯絡</a><a href="#help">使用說明</a><a href="#privacy">隱私承諾</a></nav>
+<section id="status"><div class="card"><div class="muted">最近一次通知</div><div class="big" id="st">讀取中…</div><div class="muted" id="st2"></div></div>
+<div class="card"><div class="muted">說明</div>系統偵測到疑似跌倒時,會先語音詢問長輩;長輩沒有回應才通知家屬。這裡顯示最近 24 小時的通知與處理紀錄。</div></section>
+<section id="summary"><div class="card"><div class="muted">最近 24 小時</div><div id="sum">讀取中…</div></div><div id="evs"></div></section>
+<section id="contact">
+<a class="call" href="tel:119"><b>119</b><br>消防救護(緊急醫療)</a>
+<a class="call" href="tel:1966"><b>1966</b><br>長照服務專線</a>
+<a class="call" href="tel:1925"><b>1925</b><br>安心專線(24 小時)</a>
+<p class="muted">點選號碼即可撥打。家屬自己的聯絡人請存在手機通訊錄。</p></section>
+<section id="help"><div class="card"><ol>
+<li>鏡頭裝在客廳或走廊角落,約 1.5–2 公尺高、往下斜拍。</li>
+<li>系統只看「骨架」:髖部急降、身體傾倒、倒地不起,三件事同時發生才算跌倒。</li>
+<li>偵測到後先語音問「您還好嗎?」,長輩說沒事就不打擾家人。</li>
+<li>長輩沒回應 → 家屬收到 LINE 通知 → 按「我已處理」。</li>
+<li>沒人處理 → 自動通知第二位聯絡人。</li></ol></div></section>
+<section id="privacy"><div class="card"><ul>
+<li><b>不錄影</b>:畫面轉成骨架後立即丟棄。</li>
+<li><b>不上傳影像</b>:所有運算在家中電腦完成,通知只有文字。</li>
+<li><b>不認臉</b>:系統沒有人臉辨識功能。</li>
+<li><b>長輩可暫停</b>:有客人時可以關閉偵測。</li>
+<li><b>浴室不裝鏡頭</b>;臥室需長輩本人同意。</li></ul></div></section>
+<script>
+const TOPIC='shouwang-ce4b2ccc40b4';
+function show(){const h=(location.hash||'#status').slice(1);document.querySelectorAll('section').forEach(s=>s.classList.toggle('on',s.id===h));document.querySelectorAll('nav a').forEach(a=>a.classList.toggle('on',a.getAttribute('href')==='#'+h))}
+addEventListener('hashchange',show);show();
+const fmt=t=>new Date(t*1000).toLocaleString('zh-TW',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'});
+async function load(){
+ const get=async tp=>{try{const r=await fetch(`https://ntfy.sh/${tp}/json?poll=1&since=24h`);return (await r.text()).trim().split('\n').filter(Boolean).map(JSON.parse).filter(m=>m.event==='message')}catch(e){return []}};
+ const al=(await get(TOPIC)).filter(m=>!(m.title||'').includes('測試')), ak=await get(TOPIC+'-ack');
+ const st=document.getElementById('st'),st2=document.getElementById('st2');
+ if(!al.length){st.textContent='一切正常';st2.textContent='過去 24 小時沒有跌倒通知'}
+ else{const last=al[al.length-1];const handled=ak.some(a=>a.time>=last.time);st.textContent=handled?'已處理':'等待處理';st.className='big'+(handled?'':' warn');st2.textContent=`${fmt(last.time)}|${last.title||''}`}
+ document.getElementById('sum').innerHTML=`跌倒通知 <b>${al.length}</b> 次|家屬處理 <b>${ak.length}</b> 次`;
+ const all=[...al.map(m=>({...m,k:'al'})),...ak.map(m=>({...m,k:'ack'}))].sort((a,b)=>b.time-a.time);
+ document.getElementById('evs').innerHTML=all.map(m=>`<div class="ev ${m.k==='ack'?'ack':''}">${fmt(m.time)} ${m.k==='ack'?'✓ 家屬已處理':'⚠ '+(m.title||'通知')}</div>`).join('')||'<p class="muted">沒有紀錄</p>';
+}
+load();
+</script></body></html>
